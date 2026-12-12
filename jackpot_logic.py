@@ -1,4 +1,7 @@
-"""Keno number-drawing logic, independent of the graphical interface."""
+"""Keno number-drawing logic, independent of the graphical interface.
+
+Copyright Stefan Blecko 2026
+"""
 
 import random
 
