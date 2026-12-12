@@ -7,9 +7,7 @@ native look. Both are part of Python's standard ``tkinter`` package and work
 together in the same window.
 """
 
-# jackpot_gui.py
-# Version 0.1
-# © Stefan Blecko 2026
+
 
 import tkinter as tk
 from tkinter import messagebox, ttk
