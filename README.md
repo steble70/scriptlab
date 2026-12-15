@@ -21,6 +21,7 @@ Målet är att erbjuda lättillgängliga, hands-on-exempel som:
 - LICENSE                   — Licensfil (t.ex. MIT)
 - .gitignore                — Ignorera filer som inte bör committas
 - README.md                 — Denna fil
+- TKINTER_TUTORIAL.md       — Nybörjartutorial för Tkinter och Jackpot-exemplen
 
 Obs: Jag planerar att konsolidera separata .ipynb-filer till en huvudnotebook (t.ex. notebooks/ScriptLab.ipynb) för enklare navigering.
 
@@ -58,6 +59,9 @@ Kom igång / användningsexempel
 
 - Kör ett Python-skript
   - python scripts/example_data_processing.py --input data/sample.csv --output data/out.csv
+
+- Läs [Tkinter-tutorialen](TKINTER_TUTORIAL.md) för att lära dig bygga ett GUI
+  steg för steg med `jackpot_gui.py` och `jackpot_logic.py`.
 
 - Kör ett PowerShell-skript
   - pwsh ./powershell/example-script.ps1 -Param1 Value
