@@ -1,7 +1,8 @@
 {
   "image": "mcr.microsoft.com/devcontainers/python:3",
   "features": {
-    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+    "ghcr.io/devcontainers/features/desktop-lite:1": {},
+    "ghcr.io/devcontainers/features/powershell:1": {}
   },
   "forwardPorts": [6080],
   "portsAttributes": {
