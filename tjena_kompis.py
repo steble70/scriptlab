@@ -59,7 +59,7 @@ def repository_name() -> str:
 
 def list_pages(path: str, key: str | None = None) -> list[dict]:
     results: list[dict] = []
-    for page in range(1, 6):
+    for page in range(1, 11):
         separator = "&" if "?" in path else "?"
         query = urlencode({"per_page": 100, "page": page})
         response = github_request("GET", f"{path}{separator}{query}")
@@ -68,8 +68,8 @@ def list_pages(path: str, key: str | None = None) -> list[dict]:
             raise RuntimeError(f"Unexpected GitHub API response while reading {path}")
         results.extend(items)
         if len(items) < 100:
-            break
-    return results
+            return results
+    raise RuntimeError(f"More than 1,000 records returned while reading {path}; refusing an incomplete report")
 
 
 def parse_timestamp(value: str) -> datetime:
@@ -93,7 +93,7 @@ def collect_stale_work() -> tuple[list[dict], list[dict]]:
 def collect_failed_runs() -> list[dict]:
     owner_repo = repository_name()
     cutoff = datetime.now(timezone.utc) - FAILED_RUN_WINDOW
-    runs = list_pages(f"/repos/{owner_repo}/actions/runs?", key="workflow_runs")
+    runs = list_pages(f"/repos/{owner_repo}/actions/runs", key="workflow_runs")
     return [
         run
         for run in runs
@@ -124,7 +124,7 @@ def collect_markers() -> tuple[int, list[str]]:
     return total, findings
 
 
-def format_items(items: list[dict], noun: str) -> list[str]:
+def format_items(items: list[dict]) -> list[str]:
     return [
         f"- [#{item['number']} {item['title']}]({item['html_url']}) — last updated {item['updated_at'][:10]}"
         for item in items[:20]
@@ -141,10 +141,10 @@ def make_report(
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [f"## Tjena kompis — repository check ({now})", ""]
     lines.append(f"### Issues inactive for 14+ days ({len(stale_issues)})")
-    lines.extend(format_items(stale_issues, "issue") or ["- None found."])
+    lines.extend(format_items(stale_issues) or ["- None found."])
     lines.append("")
     lines.append(f"### Pull requests inactive for 14+ days ({len(stale_pull_requests)})")
-    lines.extend(format_items(stale_pull_requests, "pull request") or ["- None found."])
+    lines.extend(format_items(stale_pull_requests) or ["- None found."])
     lines.append("")
     lines.append(f"### Failed Actions runs from the last 7 days ({len(failed_runs)})")
     lines.extend(
