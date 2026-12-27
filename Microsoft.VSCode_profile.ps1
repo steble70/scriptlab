@@ -1,29 +1,33 @@
 <#
 VSCode profile
-Version 0.3.2.3
-PowerShell version 7.4.1
-    - .NET v8.0.0
-    - PSReadLine v2.3.4
-
-© 2024 Stefan Blecko
+Version 0.4
+© 2026 Stefan Blecko
 #>
 
-Set-Variable $HOME $env:USERPROFILE  
 $projfolder = "POPYS"
-$path2projfolder = "$env:USERPROFILE\Desktop\$projfolder"
-
-if (Test-Path -Path $path2projfolder) {
+if ($env:GITHUB_WORKSPACE) {
+    $path2projfolder = $env:GITHUB_WORKSPACE
+}
+elseif ($IsWindows) {
+    $path2projfolder = Join-Path (Join-Path $env:USERPROFILE "Desktop") $projfolder
 }
 else {
-    New-Item -Path "$env:USERPROFILE\Desktop\" -Name $projfolder `
-        -ItemType "directory" | Out-Null
-    New-Item -Path "$env:USERPROFILE\Desktop\$projfolder\" -Name datafiles `
-        -ItemType "directory" | Out-Null
-    New-Item -ItemType File "$path2projfolder\untitled1.ps1" | Out-Null
+    $path2projfolder = Join-Path $HOME $projfolder
 }
 
-New-PSDrive -Name $projfolder -PSProvider FileSystem -Root $path2projfolder `
--Description "Välkommen till skriptlådan." | Out-Null
+New-Item -Path $path2projfolder -ItemType Directory -Force | Out-Null
+if ($IsWindows) {
+    New-Item -Path (Join-Path $path2projfolder "datafiles") -ItemType Directory `
+        -Force | Out-Null
+}
+
+if (Get-PSDrive -Name $projfolder -ErrorAction SilentlyContinue) {
+    Set-PSDrive -Name $projfolder -Root $path2projfolder | Out-Null
+}
+else {
+    New-PSDrive -Name $projfolder -PSProvider FileSystem -Root $path2projfolder `
+        -Description "Välkommen till skriptlådan." | Out-Null
+}
 
 function Get-ProjectFolder {
     Set-Location ($projfolder + ":\")
@@ -31,7 +35,7 @@ function Get-ProjectFolder {
     todo.csv -Recurse | Select-Object @{ Name = "Skript"; Expression = { $_.Name } },
     @{Name = "Senast ändrad"; Expression = { $_.LastWriteTime } } | 
     Sort-Object "Senast ändrad" -Descending | Out-Host 
-    if (Test-Path -Path D:\INSTALL\Git\PortableGit\bin\git.exe -PathType Leaf) {
+    if ($IsWindows -and (Test-Path -Path D:\INSTALL\Git\PortableGit\bin\git.exe -PathType Leaf)) {
         $Env:PATH += ";D:\INSTALL\Git\PortableGit\bin"
         function Global:prompt {
             (Write-Host "[GIT]" -NoNewline -ForegroundColor DarkYellow `
@@ -41,7 +45,7 @@ function Get-ProjectFolder {
             return " "
         }
     }
-    else {
+    elseif (-not (Get-Command git -ErrorAction SilentlyContinue)) {
         Write-Warning "Hittade inte Git portable." -WarningAction Continue
     }
 }
@@ -59,7 +63,7 @@ function Set-DefaultPrompt {
         "PS $($executionContext.SessionState.Path.CurrentLocation)$( `
             '>' * ($nestedPromptLevel + 1)) "
     }
-    Set-Location "$env:USERPROFILE\Desktop\$projfolder"
+    Set-Location $path2projfolder
 }
 
 function New-ProjektFolder {
@@ -71,15 +75,15 @@ function New-ProjektFolder {
     process {
         New-Item -Path $path2projfolder -Name $Newproject `
             -ItemType "directory" | Select-Object FullName -ExpandProperty FullName
-        New-Item -Path "$path2projfolder\$Newproject\" -Name "temp" `
+        New-Item -Path (Join-Path (Join-Path $path2projfolder $Newproject) "temp") `
             -ItemType "directory" | Select-Object FullName -ExpandProperty FullName
-        New-Item -Path "$path2projfolder\$Newproject\" -Name "docs" `
+        New-Item -Path (Join-Path (Join-Path $path2projfolder $Newproject) "docs") `
             -ItemType "directory" | Select-Object FullName -ExpandProperty FullName
-        New-Item -Path "$path2projfolder\$Newproject\" -Name "$Newproject" `
+        New-Item -Path (Join-Path (Join-Path $path2projfolder $Newproject) $Newproject) `
             -ItemType "directory" | Select-Object FullName -ExpandProperty FullName
-        New-Item -Path "$path2projfolder\$Newproject\" -Name "README.md" `
+        New-Item -Path (Join-Path (Join-Path $path2projfolder $Newproject) "README.md") `
             -ItemType File | Select-Object FullName -ExpandProperty FullName 
-        Set-Location -Path "POPYS:\$Newproject\temp"
+        Set-Location -Path ("${projfolder}:/$Newproject/temp")
     }
 }
 
@@ -99,16 +103,21 @@ function Get-ChangeLog {
                 'Datum'     = "$(Get-Date -Format FileDate)"
                 'Changelog' = "$Topic"
             }
-            $new_pscustobj | 
-            Export-Csv "$path2projfolder\$Project\docs\$changelogname" -Force -Append
+            $projectDirectory = Join-Path $path2projfolder $Project
+            $changelogDirectory = Join-Path $projectDirectory "docs"
+            $new_pscustobj |
+                Export-Csv (Join-Path $changelogDirectory $changelogname) -Force -Append
         }
         else {
-            if (Test-Path -Path "$path2projfolder\$Project\docs\$changelogname") {
-                Import-Csv -Path "$path2projfolder\$Project\docs\$changelogname"
+            $projectDirectory = Join-Path $path2projfolder $Project
+            $changelogDirectory = Join-Path $projectDirectory "docs"
+            $changelogPath = Join-Path $changelogDirectory $changelogname
+            if (Test-Path -Path $changelogPath) {
+                Import-Csv -Path $changelogPath
             }
             else {
-                New-Item -Path "$path2projfolder\$Project\docs\" -Name "$changelogname" `
-                -ItemType File | Out-Null 
+                New-Item -Path $changelogDirectory -ItemType Directory -Force | Out-Null
+                New-Item -Path $changelogPath -ItemType File -Force | Out-Null
                 Write-Warning "$changelogname finns ej. Skapar $changelogname." `
                 -WarningAction Continue
             }
@@ -175,13 +184,20 @@ function Get-RandomCmdlet {
 
 function Clear-TmpFolder {
     $ErrorActionPreference = 'SilentlyContinue'
-    Unblock-File -Path $env:TEMP\*
-    Remove-Item $env:TEMP\* -Force -Recurse
+    $tempPath = [System.IO.Path]::GetTempPath()
+    if ($IsWindows) {
+        Get-ChildItem -LiteralPath $tempPath -Force | ForEach-Object {
+            Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue
+        }
+    }
+    Get-ChildItem -LiteralPath $tempPath -Force | Remove-Item -Force -Recurse
 }
 
 function Clear-VSCodeHostHistory {
-    $VSCodeist = "$env:USERPROFILE\AppData\Roaming\Microsoft\Windows\PowerShell\PSReadLine\Visual Studio Code Host_history.txt"
-    Clear-Content -Path $VSCodeist -Force
+    $historyPath = (Get-PSReadLineOption).HistorySavePath
+    if ($historyPath -and (Test-Path -LiteralPath $historyPath)) {
+        Clear-Content -LiteralPath $historyPath -Force
+    }
     Clear-History
 }
 
@@ -407,5 +423,6 @@ function Get-Ps7QuickRef {
     }
 }
 
-New-Alias -Name "touch" -Value New-Item -Description "Create new file."
+New-Alias -Name "touch" -Value New-Item -Description "Create new file." -Force `
+    -ErrorAction SilentlyContinue
 Set-Location ($projfolder + ":\")
