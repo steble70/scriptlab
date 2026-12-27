@@ -8,5 +8,6 @@
   "portsAttributes": {
     "6080": { "label": "Desktop" }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y python3-tk"
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y python3-tk",
+  "postStartCommand": "pwsh -NoLogo -NoProfile -File ${containerWorkspaceFolder}/install-codespaces-profile.ps1"
 }
