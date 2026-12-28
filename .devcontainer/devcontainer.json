@@ -9,5 +9,5 @@
     "6080": { "label": "Desktop" }
   },
   "postCreateCommand": "sudo apt-get update && sudo apt-get install -y python3-tk",
-  "postStartCommand": "pwsh -NoLogo -NoProfile -File ${containerWorkspaceFolder}/install-codespaces-profile.ps1"
+  "postStartCommand": "profileDir=\"$HOME/.config/powershell\"; if [ -n \"$XDG_CONFIG_HOME\" ]; then profileDir=\"$XDG_CONFIG_HOME/powershell\"; fi; mkdir -p \"$profileDir\"; cp \"${containerWorkspaceFolder}/Microsoft.PowerShell_profile.ps1\" \"$profileDir/Microsoft.PowerShell_profile.ps1\"; cp \"${containerWorkspaceFolder}/Microsoft.PowerShell_profile.ps1\" \"$profileDir/Microsoft.VSCode_profile.ps1\""
 }
