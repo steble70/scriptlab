@@ -18,7 +18,25 @@ STALE_AFTER = timedelta(days=14)
 FAILED_RUN_WINDOW = timedelta(days=7)
 SCAN_EXTENSIONS = {".py", ".ps1", ".md", ".yml", ".yaml", ".json", ".txt"}
 SKIP_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules", ".ipynb_checkpoints"}
-MARKER_PATTERN = re.compile(r"\b(?:TODO|FIXME)\b", re.IGNORECASE)
+MARKER_PATTERN = re.compile(r"(?<![A-Za-z0-9_])(?:TODO|FIXME)(?![A-Za-z0-9_])")
+COMMENT_PREFIX_PATTERN = re.compile(r"(?:#|//|--|;|/\*+|\*+|<!--)\s*$")
+
+
+def is_marker_line(line: str) -> bool:
+    """Return whether a line contains an actual TODO or FIXME marker."""
+    match = MARKER_PATTERN.search(line)
+    if not match:
+        return False
+
+    before = line[:match.start()]
+    after = line[match.end():]
+    if COMMENT_PREFIX_PATTERN.search(before):
+        return True
+
+    prefix = before.strip()
+    return not prefix and (
+        not after or after[0].isspace() or after[0] in ":;-"
+    )
 
 
 def github_request(method: str, path: str, payload: dict | None = None) -> dict | list:
@@ -116,7 +134,7 @@ def collect_markers() -> tuple[int, list[str]]:
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")
             for line_number, line in enumerate(text.splitlines(), start=1):
-                if MARKER_PATTERN.search(line):
+                if is_marker_line(line):
                     total += 1
                     if len(findings) < 30:
                         excerpt = line.strip()[:160]
